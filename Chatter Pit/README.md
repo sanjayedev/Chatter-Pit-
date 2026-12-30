@@ -18,7 +18,7 @@ Open http://localhost:5173. The realtime server listens on port 3001. For a prod
 1. Select **Get started**. Wait for **Online** and open **My ID**.
 2. Copy the link into a separate browser profile. Tabs in the same profile share an ID. On another phone, use a reachable HTTPS link or scan the QR with the phone camera. Localhost points to the device opening the link.
 3. Alternatively, select **New chat** and enter the other person's ID or link. Both users must have opened the app on the same server at least once.
-4. Send a message or photo. The other person's inbox shows an unread badge and a preview. Opening a chat marks it read. Drafts stay in memory while switching chats. Check the thread before resending if confirmation times out.
+4. Send a message or photo. The other person's inbox shows an unread badge and a preview. Messages are marked read when you reach the bottom of a visible chat. Use **Jump to latest** to return from older messages. Unsent drafts stay in session storage for the current tab, including across reloads. They appear in the inbox even before the first send. Check the thread before resending if confirmation times out.
 5. When both users are online, try a voice or video call. Allow microphone and camera access. Keep the app open on both devices.
 
 ## Deploy together

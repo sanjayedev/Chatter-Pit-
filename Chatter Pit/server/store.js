@@ -46,7 +46,8 @@ export function openStore(path = ":memory:") {
     )
   `);
   const read = db.prepare(
-    "UPDATE messages SET unread=0 WHERE peerId=? AND sender=? AND unread=1"
+    `UPDATE messages SET unread=0 WHERE peerId=? AND sender=? AND unread=1
+      AND (? IS NULL OR seq <= (SELECT seq FROM messages WHERE room=? AND id=?))`
   );
   return {
     authenticate(id, key) {
@@ -68,7 +69,8 @@ export function openStore(path = ":memory:") {
       add.run(id, room, sender, peerId, text, image, createdAt);
       trim.run(room);
     },
-    markRead: (id, peer) => read.run(id, peer).changes,
+    markRead: (id, peer, room, through = null) =>
+      read.run(id, peer, through, room, through).changes,
     close: () => db.close(),
   };
 }

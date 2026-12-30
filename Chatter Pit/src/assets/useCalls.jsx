@@ -12,6 +12,24 @@ import { getIceServers } from "./media.js";
 
 const RING_TIMEOUT_MS = 35000;
 
+function callError(error, type) {
+  if (!navigator.mediaDevices?.getUserMedia)
+    return "Calls require HTTPS and a browser with microphone support.";
+  const devices = type === "video" ? "camera and microphone" : "microphone";
+  switch (error.name) {
+    case "NotAllowedError":
+      return "Allow access to your " + devices + " in settings and try again.";
+    case "NotFoundError":
+      return "Couldn’t find the required " + devices + ".";
+    case "NotReadableError":
+      return (
+        "Another app may be using your " + devices + ". Close it and try again."
+      );
+    default:
+      return "Couldn’t start the call. Check your connection and try again.";
+  }
+}
+
 function formatDuration(totalSeconds) {
   const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
   const seconds = String(totalSeconds % 60).padStart(2, "0");
@@ -225,11 +243,9 @@ export default function useCalls(socket, userId, peerId, flashNotice) {
           resetCall(true);
         }
       }, RING_TIMEOUT_MS);
-    } catch {
+    } catch (error) {
       if (version !== generation.current) return;
-      flashNotice(
-        "Camera/microphone permission is needed. Enable it in your device settings and try again."
-      );
+      flashNotice(callError(error, type));
       resetCall(false);
     }
   };
@@ -266,11 +282,9 @@ export default function useCalls(socket, userId, peerId, flashNotice) {
         from: userId,
         sdp: answer,
       });
-    } catch {
+    } catch (error) {
       if (version !== generation.current) return;
-      flashNotice(
-        "Camera/microphone permission is needed. Enable it in your device settings and try again."
-      );
+      flashNotice(callError(error, type));
       socket.emit("call:reject", { to: from, from: userId });
       resetCall(false);
     }

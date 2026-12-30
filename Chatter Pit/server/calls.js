@@ -1,10 +1,12 @@
 // Each socket can participate in one call. Route subsequent signaling only
 // between the two selected sockets, including when a user has multiple tabs.
-export function attachCalls(socket, findPeer) {
+export function attachCalls(socket, findPeer, activeCalls) {
   const from = socket.data.userId;
   function finish(event) {
     const other = socket.data.call;
     if (!other) return;
+    activeCalls.delete(from);
+    activeCalls.delete(other.data.userId);
     socket.data.call = null;
     other.data.call = null;
     other.emit(event, { from });
@@ -12,6 +14,10 @@ export function attachCalls(socket, findPeer) {
 
   socket.on("call:offer", (offer) => {
     if (socket.data.call) return;
+    if (activeCalls.has(from) || activeCalls.has(offer?.to)) {
+      socket.emit("call:unavailable", { busy: true });
+      return;
+    }
     const other = findPeer(offer?.to);
     if (
       !other ||
@@ -25,6 +31,8 @@ export function attachCalls(socket, findPeer) {
       socket.emit("call:unavailable", { busy: Boolean(other?.data.call) });
       return;
     }
+    activeCalls.add(from);
+    activeCalls.add(offer.to);
     socket.data.call = other;
     other.data.call = socket;
     other.emit("call:offer", {
