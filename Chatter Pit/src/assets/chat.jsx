@@ -1,3 +1,4 @@
+import { useDrafts } from "./useDrafts.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -155,12 +156,20 @@ function Inbox({
                   {item.peerId}
                 </span>
                 <span className="mt-1 block truncate text-sm text-neutral-400">
-                  {item.sender === userId ? "You: " : ""}
-                  {item.preview}
+                  {item.draft ? (
+                    <span className="text-amber-300">Draft: {item.draft}</span>
+                  ) : (
+                    <>
+                      {item.sender === userId ? "You: " : ""}
+                      {item.preview}
+                    </>
+                  )}
                 </span>
               </span>
               <span className="flex flex-col items-end gap-1 text-xs text-neutral-400">
-                {date.toDateString() === new Date().toDateString()
+                {!item.createdAt
+                  ? null
+                  : date.toDateString() === new Date().toDateString()
                   ? date.toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -211,7 +220,15 @@ export default function ChatPage({ account = false }) {
   const [image, setImage] = useState("");
   const [notice, setNotice] = useState("");
   const timer = useRef(null);
-  const drafts = useRef(new Map());
+  const { drafts, updateDraft } = useDrafts(identity);
+  const rows = inbox.map((item) => ({
+    ...item,
+    draft: drafts.get(item.peerId),
+  }));
+  const known = new Set(inbox.map((item) => item.peerId));
+  for (const [id, draft] of drafts) {
+    if (!known.has(id)) rows.unshift({ peerId: id, draft, unread: 0 });
+  }
   const notify = useCallback((message) => {
     clearTimeout(timer.current);
     setNotice(message);
@@ -302,7 +319,7 @@ export default function ChatPage({ account = false }) {
           )}
           <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1">
             <Inbox
-              inbox={inbox}
+              inbox={rows}
               peerId={peerId}
               userId={userId}
               openChat={openChat}
@@ -384,7 +401,11 @@ export default function ChatPage({ account = false }) {
                     userId,
                     connected,
                     retry,
-                    drafts,
+                    updateDraft,
+                    text: drafts.get(peerId) || "",
+                    obscured: Boolean(
+                      image || newChat || callStatus !== "idle"
+                    ),
                   }}
                   view={setImage}
                 />

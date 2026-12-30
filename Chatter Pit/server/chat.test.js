@@ -163,3 +163,56 @@ test("file-backed history survives reopening and keeps only the latest 100", (t)
   assert.equal(reopened.inbox(bob)[0].preview, "100");
   reopened.close();
 });
+
+test("a read acknowledgement cannot clear later messages or another chat", async (t) => {
+  const connect = await fixture(t);
+  const { client: a } = await connect(alice);
+  const { client: b } = await connect(bob);
+  const { client: c } = await connect(chris);
+  await joinChat(a, bob);
+  await joinChat(b, alice);
+  await joinChat(c, alice);
+  const first = await send(b, alice, { text: "visible" });
+  await send(b, alice, { text: "still in transit" });
+  const other = await send(c, alice, { text: "another conversation" });
+  // An acknowledgement from a different conversation must be ignored.
+  a.emit("chat:read", bob, other.id);
+  a.emit("chat:read", bob, first.id);
+  await joinChat(a, bob);
+  const { initial } = await connect(alice);
+  assert.equal(initial.find((item) => item.peerId === bob).unread, 1);
+  assert.equal(initial.find((item) => item.peerId === chris).unread, 1);
+});
+
+test("an invite can recover when its owner registers after a restart", async (t) => {
+  const connect = await fixture(t);
+  const { client: a } = await connect(alice);
+  assert.ok((await joinChat(a, bob)).error);
+  const signal = next(a, "presence");
+  await connect(bob);
+  assert.deepEqual(await signal, { peerId: bob, online: true });
+  assert.ok((await send(a, bob, { text: "before rejoin" })).error);
+  assert.equal((await joinChat(a, bob)).online, true);
+  assert.ok((await send(a, bob, { text: "after rejoin" })).id);
+});
+
+test("opening another tab does not make a user available for two calls", async (t) => {
+  const connect = await fixture(t);
+  const { client: a } = await connect(alice);
+  const { client: b } = await connect(bob);
+  const { client: c } = await connect(chris);
+  const offer = { to: bob, sdp: { type: "offer", sdp: "test" } };
+  const incoming = next(b, "call:offer");
+  a.emit("call:offer", offer);
+  await incoming;
+  const { client: tab } = await connect(bob);
+  const busy = next(c, "call:unavailable");
+  c.emit("call:offer", offer);
+  assert.equal((await busy).busy, true);
+  const ended = next(a, "call:reject");
+  b.emit("call:reject");
+  await ended;
+  const ring = next(tab, "call:offer");
+  c.emit("call:offer", offer);
+  assert.equal((await ring).from, chris);
+});

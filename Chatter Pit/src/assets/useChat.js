@@ -114,10 +114,6 @@ export function useChat(peerId) {
     let disposed = false;
     let joined = false;
     let timer;
-    function markRead() {
-      if (joined && !document.hidden && socket.connected)
-        socket.emit("chat:read", peerId);
-    }
     function receive(message) {
       if (
         !joined ||
@@ -130,12 +126,12 @@ export function useChat(peerId) {
       }));
       if (message.sender !== userId) {
         setTyping(false);
-        markRead();
       }
     }
     function presence(data) {
-      if (joined && data.peerId === peerId)
-        setThread((current) => ({ ...current, online: data.online }));
+      if (data.peerId !== peerId) return;
+      if (!joined && data.online) setAttempt((value) => value + 1);
+      if (joined) setThread((current) => ({ ...current, online: data.online }));
     }
     function onTyping(from) {
       if (from !== peerId || !joined) return;
@@ -146,7 +142,6 @@ export function useChat(peerId) {
     socket.on("chat:message", receive);
     socket.on("presence", presence);
     socket.on("typing", onTyping);
-    document.addEventListener("visibilitychange", markRead);
     setThread(null);
     socket.timeout(12000).emit("chat:join", { peerId }, (err, result) => {
       if (disposed) return;
@@ -159,7 +154,6 @@ export function useChat(peerId) {
       }
       joined = true;
       setThread({ peerId, ...result });
-      markRead();
     });
     return () => {
       disposed = true;
@@ -167,7 +161,6 @@ export function useChat(peerId) {
       socket.off("chat:message", receive);
       socket.off("presence", presence);
       socket.off("typing", onTyping);
-      document.removeEventListener("visibilitychange", markRead);
       if (socket.connected) socket.emit("chat:leave");
     };
   }, [peerId, connected, socket, userId, attempt]);

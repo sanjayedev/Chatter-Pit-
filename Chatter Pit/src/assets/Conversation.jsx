@@ -16,13 +16,15 @@ export default function Conversation({
   retry,
   connected,
   view,
-  drafts,
+  text,
+  updateDraft,
+  obscured,
 }) {
   const file = useRef(null);
   const feed = useRef(null);
   const bottom = useRef(true);
   const lastTyping = useRef(0);
-  const [text, setText] = useState(drafts.current.get(peerId) || "");
+  const [away, setAway] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const ready = connected && Boolean(thread?.messages);
@@ -31,7 +33,25 @@ export default function Conversation({
     if (feed.current && bottom.current)
       feed.current.scrollTop = feed.current.scrollHeight;
   }
+  function jump() {
+    bottom.current = true;
+    setAway(false);
+    follow();
+  }
   useEffect(follow, [last]);
+
+  // Read only through the last rendered message, never through a newer
+  // message that may still be travelling from the server.
+  useEffect(() => {
+    if (!ready || !last || away || obscured) return;
+    function acknowledge() {
+      if (!document.hidden && bottom.current && socket.connected)
+        socket.emit("chat:read", peerId, last.id);
+    }
+    acknowledge();
+    document.addEventListener("visibilitychange", acknowledge);
+    return () => document.removeEventListener("visibilitychange", acknowledge);
+  }, [ready, last, away, obscured, socket, peerId]);
 
   async function send(photo) {
     if (!ready || busy || (!photo && !text.trim())) return;
@@ -48,11 +68,9 @@ export default function Conversation({
         .emitWithAck("chat:message", { peerId, ...payload });
       if (result.error) throw Error(result.error);
       if (!photo) {
-        if (drafts.current.get(peerId) === text) drafts.current.delete(peerId);
-        setText("");
+        updateDraft(peerId, "", text);
       }
-      bottom.current = true;
-      follow();
+      jump();
     } catch (err) {
       setFailure(
         err.message.includes("timed out")
@@ -66,8 +84,7 @@ export default function Conversation({
 
   function edit(event) {
     const value = event.target.value;
-    setText(value);
-    drafts.current.set(peerId, value);
+    updateDraft(peerId, value);
     if (ready && value && Date.now() - lastTyping.current > 1000) {
       socket.volatile.emit("chat:typing");
       lastTyping.current = Date.now();
@@ -96,7 +113,8 @@ export default function Conversation({
         onScroll={(e) => {
           const el = e.currentTarget;
           bottom.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+          setAway(!bottom.current);
         }}
       >
         <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-2 p-4 sm:p-6">
@@ -159,6 +177,15 @@ export default function Conversation({
           })}
         </div>
       </div>
+      {away && (
+        <button
+          type="button"
+          className="secondary mx-auto text-sm"
+          onClick={jump}
+        >
+          Jump to latest
+        </button>
+      )}
       {failure && (
         <p className="px-5 text-center text-sm text-red-300" role="alert">
           {failure}

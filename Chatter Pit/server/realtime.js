@@ -26,6 +26,7 @@ export function attachRealtime(server, databasePath) {
     maxHttpBufferSize: MAX_IMAGE + 64000,
   });
   server.once("close", () => store.close());
+  const activeCalls = new Set();
   const online = (id) => io.sockets.adapter.rooms.has("user:" + id);
   function refresh(id) {
     if (online(id)) io.to("user:" + id).emit("inbox", store.inbox(id));
@@ -51,16 +52,21 @@ export function attachRealtime(server, databasePath) {
         .emit("presence", { peerId: userId, online: online(userId) });
     presence();
     socket.on("disconnect", presence);
-    attachCalls(socket, (id) => {
-      if (!validId(id)) return;
-      const ids = io.sockets.adapter.rooms.get("user:" + id);
-      return ids && io.sockets.sockets.get(Array.from(ids).at(-1));
-    });
+    attachCalls(
+      socket,
+      (id) => {
+        if (!validId(id)) return;
+        const ids = io.sockets.adapter.rooms.get("user:" + id);
+        return ids && io.sockets.sockets.get(Array.from(ids).at(-1));
+      },
+      activeCalls
+    );
 
     function leave() {
-      const peer = socket.data.peer;
+      const peer = socket.data.watching;
       if (!peer) return;
       socket.leave("watch:" + peer);
+      socket.data.watching = null;
       socket.data.peer = null;
     }
     socket.on("chat:leave", leave);
@@ -70,13 +76,16 @@ export function attachRealtime(server, databasePath) {
       const peer = data?.peerId;
       if (!validId(peer) || peer === userId)
         return reply({ error: "Enter another person's Chatter Pit ID." });
+      // After an in-memory restart the other browser may reconnect later.
+      // Watch for registration, but grant no messaging access until rejoin.
+      socket.data.watching = peer;
+      socket.join("watch:" + peer);
       if (!store.exists(peer))
         return reply({
           error:
             "ID not found. Check the ID and ask your friend to open Chatter Pit on the same server.",
         });
       socket.data.peer = peer;
-      socket.join("watch:" + peer);
       reply({
         messages: store.history(room(userId, peer)),
         online: online(peer),
@@ -87,8 +96,14 @@ export function attachRealtime(server, databasePath) {
       if (socket.data.peer)
         socket.to("user:" + socket.data.peer).volatile.emit("typing", userId);
     });
-    socket.on("chat:read", (peer) => {
-      if (peer === socket.data.peer && peer && store.markRead(userId, peer))
+    socket.on("chat:read", (peer, through) => {
+      // Older clients send only the peer ID.
+      if (through !== undefined && typeof through !== "string") return;
+      if (
+        peer === socket.data.peer &&
+        peer &&
+        store.markRead(userId, peer, room(userId, peer), through)
+      )
         refresh(userId);
     });
     socket.on("chat:message", (data, reply) => {
