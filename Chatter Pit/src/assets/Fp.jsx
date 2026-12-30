@@ -1,36 +1,31 @@
-import { useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { validId } from "../../shared/protocol.js";
 
-function FirstPage() {
-  const navigate = useNavigate();
-
+export default function FirstPage() {
+  if (validId(localStorage.getItem("chatterpit_id")))
+    return <Navigate to="/ChatPage" replace />;
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col">
-      <header className="flex items-center justify-center bg-neutral-900 p-5 border-b border-neutral-800">
-        <h1 className="text-2xl font-bold tracking-wide">
-          Welcome to Chatter Pit
-        </h1>
-      </header>
-
-      <main className="flex-1 flex flex-col justify-center items-center p-6">
-        <div className="max-w-md text-center flex flex-col gap-6">
-          <h2 className="text-lg text-neutral-300">
-            A simple and secure way to chat without sharing personal details.
-          </h2>
-
-          <button
-            onClick={() => navigate("/Account")}
-            className="px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 transition-colors font-medium text-lg shadow-lg"
-          >
-            Get Started
-          </button>
-        </div>
-      </main>
-
-      <footer className="p-3 border-t border-neutral-800 text-center text-sm text-neutral-500">
-        (c) 2026 Chatter Pit
-      </footer>
-    </div>
+    <main className="grid min-h-dvh place-items-center px-6 py-12 welcome">
+      <div className="max-w-sm text-center">
+        <img
+          className="mx-auto mb-6 rounded-3xl shadow-xl"
+          width="88"
+          src={import.meta.env.BASE_URL + "app-icon.svg"}
+          alt=""
+        />
+        <h1 className="text-4xl font-bold tracking-tight">Chatter Pit</h1>
+        <p className="mt-4 text-lg leading-relaxed text-neutral-300">
+          Share an ID, skip the phone number. Chat, send photos and call
+          one-to-one.
+        </p>
+        <Link className="primary mt-9 w-full" to="/ChatPage">
+          Get started <ArrowRight size={18} />
+        </Link>
+        <p className="mt-5 text-sm text-neutral-400">
+          Your ID stays in this browser. Clearing site data will remove access.
+        </p>
+      </div>
+    </main>
   );
 }
-
-export default FirstPage;

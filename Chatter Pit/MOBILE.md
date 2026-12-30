@@ -10,21 +10,17 @@ from the `Chatter Pit/` directory unless stated otherwise.
 
 | Tool | Version | Needed for |
 |------|---------|-----------|
-| Node.js | 18+ (tested on 24) | Web build, Capacitor CLI |
-| JDK | 17 | Android Gradle build |
-| Android SDK | Platform 35 + Build-Tools | Compiling the APK/AAB |
+| Node.js | 22.13+ (tested on 24) | Web build, Capacitor CLI |
+| JDK | 21 | Android Gradle build |
+| Android SDK | Platform 36 + Build-Tools | Compiling the APK/AAB |
 | Android Studio | latest | Easiest SDK install + device/emulator |
 
-> **The only thing this repo does not include is the Android SDK.** Install
-> Android Studio (which bundles the SDK) and set `ANDROID_HOME`
-> (e.g. `C:\Users\<you>\AppData\Local\Android\Sdk`). Gradle then auto-writes
-> `android/local.properties`. Without the SDK, `gradlew assembleRelease` fails with
-> `SDK location not found` — that is the expected and only build blocker here.
+Install Android Studio and set `ANDROID_HOME` to the SDK directory.
 
 Install JS dependencies once:
 
 ```bash
-npm install
+npm ci
 ```
 
 ---
@@ -169,7 +165,7 @@ networks you need one **public HTTPS** server (deployment or tunnel). Choose one
   $env:VITE_SOCKET_URL="https://your-server.example.com"; npm run cap:sync
   ```
 
-- Or set it per-device in the app: **Account → Realtime server URL → Save**.
+- Or set it per-device in the app: **My ID → Realtime server → Save and reconnect**.
 
 Optional TURN (needed on strict mobile/corporate NATs):
 `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` at build time.
@@ -191,7 +187,7 @@ Run through this on two physical phones (different networks) against your public
 - [ ] Video call: remote + local (PiP) video render, camera toggle works.
 - [ ] Decline shows "Call was declined"; not answering within 35s shows "No answer"
       (caller) and "Missed call from …" (callee).
-- [ ] Turn off Wi-Fi mid-session: "No internet connection" banner + "Reconnecting…";
+- [ ] Turn off Wi-Fi mid-session: check for the connection warning;
       restoring network auto-reconnects and re-joins the chat.
 - [ ] Background the app during a chat, reopen: socket reconnects automatically.
 - [ ] Android hardware back: ends an active call / closes viewer / exits at root.
