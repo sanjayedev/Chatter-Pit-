@@ -39,10 +39,16 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Verify app
+        run: npm run lint && npm test
 
       - name: Build web app
         run: npm run build
+        env:
+          VITE_SOCKET_URL: ${{ vars.VITE_SOCKET_URL }}
+          VITE_PUBLIC_APP_URL: ${{ vars.VITE_PUBLIC_APP_URL }}
 
       - name: Sync Capacitor Android project
         run: npx cap sync android

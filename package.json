@@ -2,6 +2,8 @@
   "name": "chatter-pit-root",
   "private": true,
   "scripts": {
+    "setup": "npm --prefix \"Chatter Pit\" ci",
+    "test": "npm --prefix \"Chatter Pit\" test",
     "dev": "npm --prefix \"Chatter Pit\" run dev",
     "build": "npm --prefix \"Chatter Pit\" run build",
     "lint": "npm --prefix \"Chatter Pit\" run lint",

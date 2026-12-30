@@ -34,24 +34,6 @@ export function getIceServers() {
   return iceServers;
 }
 
-export function getSocketUrl() {
-  const override = localStorage.getItem("chatterpit_server");
-  if (override) return override.replace(/\/+$/, "");
-
-  if (import.meta.env.VITE_SOCKET_URL) {
-    return import.meta.env.VITE_SOCKET_URL;
-  }
-
-  // Vite dev server (5173) talks to the realtime server on 3001.
-  if (window.location.port === "5173") {
-    return `${window.location.protocol}//${window.location.hostname}:3001`;
-  }
-
-  // In production the realtime server also serves the built app, so the
-  // current origin is the right place to open the socket.
-  return window.location.origin;
-}
-
 // Downscale and re-encode an image file to a compact JPEG data URL so it can be
 // sent over the socket without blowing past the buffer limit.
 export function compressImage(file, maxSize = 1280, quality = 0.7) {
@@ -61,24 +43,33 @@ export function compressImage(file, maxSize = 1280, quality = 0.7) {
       return;
     }
 
+    if (file.size > 16 * 1024 * 1024)
+      return reject(new Error("Choose a photo smaller than 16 MB."));
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read the image."));
     reader.onload = () => {
       const image = new Image();
       image.onerror = () => reject(new Error("Could not load the image."));
       image.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
-        const width = Math.round(image.width * scale);
-        const height = Math.round(image.height * scale);
+        const scale = Math.min(
+          1,
+          maxSize / Math.max(image.width, image.height)
+        );
+        const width = Math.max(1, Math.round(image.width * scale));
+        const height = Math.max(1, Math.round(image.height * scale));
 
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
 
-        const context = canvas.getContext("2d");
-        context.drawImage(image, 0, 0, width, height);
+        try {
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0, width, height);
 
-        resolve(canvas.toDataURL("image/jpeg", quality));
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        } catch {
+          reject(new Error("Could not process this photo."));
+        }
       };
       image.src = reader.result;
     };

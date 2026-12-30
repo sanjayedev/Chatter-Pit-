@@ -37,7 +37,10 @@ jobs:
           cache-dependency-path: "Chatter Pit/package-lock.json"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Verify app
+        run: npm run lint && npm test
 
       - name: Build (subpath base for Pages)
         run: npm run build

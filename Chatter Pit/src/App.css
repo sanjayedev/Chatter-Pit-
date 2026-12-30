@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    font-family: system-ui, sans-serif;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+  :focus-visible {
+    outline: 2px solid #74adff;
+    outline-offset: 2px;
+  }
+}
+@layer components {
+  .welcome {
+    background: radial-gradient(ellipse at 50% 25%, #111c34, transparent 55%);
+  }
+  .primary,
+  .secondary,
+  .icon {
+    @apply flex shrink-0 items-center justify-center gap-2 rounded-xl font-medium transition-colors;
+  }
+  .primary {
+    @apply min-h-11 bg-blue-600 px-4 py-2.5 text-white enabled:hover:bg-blue-500;
+  }
+  .secondary {
+    @apply min-h-11 bg-neutral-800 px-4 py-2.5 enabled:hover:bg-neutral-700;
+  }
+  .icon {
+    @apply size-11 text-neutral-200 enabled:hover:bg-neutral-800;
+  }
+  .field {
+    @apply w-full rounded-xl border border-neutral-700 bg-neutral-950 p-3 text-base;
+  }
+  .card {
+    @apply rounded-3xl border border-neutral-800 bg-neutral-900 p-5;
+  }
+  .inbox {
+    @apply w-full shrink-0 flex-col border-neutral-800 bg-neutral-900/60 md:w-80 md:border-r lg:w-96;
+  }
+  .avatar {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-blue-400/15 font-mono text-sm font-semibold text-blue-200;
+  }
+  .bubble {
+    @apply w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed sm:max-w-[75%];
+  }
+  .composer {
+    @apply mx-auto flex w-[calc(100%-1.5rem)] max-w-3xl items-end gap-2 rounded-2xl border border-neutral-700 bg-neutral-900 p-1.5 focus-within:border-blue-400;
+    margin-block: 12px max(14px, env(safe-area-inset-bottom));
+  }
+  .composer textarea {
+    field-sizing: content;
+    max-height: 25dvh;
+  }
+}
